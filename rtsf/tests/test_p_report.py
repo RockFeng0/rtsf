@@ -1,8 +1,13 @@
 #! python3
 # -*- encoding: utf-8 -*-
 
+import re
 import time
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from urllib.parse import urljoin
+
 from rtsf.p_report import HtmlReporter
 
 
@@ -86,6 +91,30 @@ class TestHtmlReport(unittest.TestCase):
         self.assertEqual(summary[1]["project_name"], "unit test")
         self.assertEqual(summary[1]["module_name"], "Module2")        
         
+    def test_case_log_links_with_special_characters(self):
+        names = [
+            "http://www.baidu.com/<b>特殊字符!@#$%^&*()及富文本</b>",
+            "O'Brien %20 + 50%",
+        ]
+        with TemporaryDirectory() as directory:
+            reporter = HtmlReporter(dir_name=directory)
+            for name in names:
+                reporter.start_test("module", name, "tester", "tester")
+                reporter.stop_test()
+
+            report_path, = reporter.generate_html_report("project")
+            report = Path(report_path)
+            html = report.read_text(encoding="utf-8")
+            links = re.findall(r"""href=['"](\./caselogs/[^'"]+)['"]""", html)
+            self.assertEqual(len(links), len(names))
+            logs = Path(reporter.case_log_path).glob("*.log")
+            self.assertCountEqual(
+                [urljoin(report.as_uri(), link) for link in links],
+                [log.as_uri() for log in logs],
+            )
+            for name in names:
+                self.assertIn(name, html)
+
     def test_generate_html_report(self):        
         ####  same project name, different project module
         reporter = HtmlReporter()
