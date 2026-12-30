@@ -5,6 +5,8 @@ import os
 import io
 import time
 import codecs
+from urllib.parse import quote
+
 from jinja2 import Template
 from rtsf.p_applog import AppLog
 from rtsf.p_common import FileSystemUtils,DateTimeUtils
@@ -145,7 +147,8 @@ class HtmlReporter(object):
                          
             for case in module["TestCases"]:
                 case_detail = {}
-                case_detail["linkurl"] = "./caselogs/%s_%s.log" %(case["case_name"],case["exec_date"])
+                log_file_name = "%s_%s.log" % (case["case_name"], case["exec_date"])
+                case_detail["linkurl"] = "./caselogs/" + quote(log_file_name, safe="")
                 
                 if case["status"].lower() == "pass":
                     summary["pass_cases_num"] += 1
